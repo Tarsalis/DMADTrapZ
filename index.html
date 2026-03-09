@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TrapLog">
+<meta name="theme-color" content="#070d09">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>TrapLog</title>
+<style>
+  :root {
+    --green: #22c55e;
+    --green-dim: #86efac;
+    --green-dark: #14532d;
+    --green-bg: #0d1f11;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #60a5fa;
+    --bg: #080f0a;
+    --bg2: #070d09;
+    --border: #1a3a24;
+    --text: #e8f0ea;
+    --text-dim: #4b7a5a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: calc(var(--safe-top) + 12px) 16px 0; flex-shrink: 0; z-index: 10; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .logo { font-size: 22px; font-weight: 700; color: var(--green-dim); letter-spacing: -0.5px; }
+  .tagline { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.15em; margin-top: 1px; }
+  .date-chip { font-size: 11px; color: var(--text-dim); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; margin-top: 4px; white-space: nowrap; }
+  .subchip { font-size: 10px; color: #3d6b4f; margin-top: 4px; }
+  nav { display: flex; gap: 2px; margin-top: 12px; }
+  nav button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); font-size: 12px; padding: 8px 4px; cursor: pointer; font-family: inherit; border-radius: 6px 6px 0 0; transition: color 0.15s; }
+  nav button.active { color: var(--green-dim); border-bottom-color: var(--green); background: var(--green-bg); }
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; padding-bottom: calc(var(--safe-bottom) + 16px); }
+  #toast { position: fixed; top: calc(var(--safe-top) + 8px); left: 50%; transform: translateX(-50%); background: #0d2d14; border: 1px solid #22c55e55; color: #bbf7d0; padding: 10px 18px; border-radius: 20px; font-size: 13px; z-index: 999; display: none; white-space: nowrap; box-shadow: 0 4px 20px #00000088; max-width: 90vw; text-align: center; }
+  #toast.show { display: block; animation: fadeInOut 3s forwards; }
+  #toast.error { background: #2d0a0a; border-color: #ef444455; color: #fca5a5; }
+  @keyframes fadeInOut { 0%{opacity:0;transform:translateX(-50%) translateY(-6px)} 10%{opacity:1;transform:translateX(-50%) translateY(0)} 80%{opacity:1} 100%{opacity:0} }
+  .alert-banner { display: flex; align-items: flex-start; gap: 10px; background: #2d0a0a; border: 1px solid #ef444455; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; color: #fca5a5; font-size: 13px; }
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-card { border-radius: 10px; border: 1px solid; padding: 14px 12px; text-align: center; }
+  .stat-value { font-size: 32px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--text-dim); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .section-title { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
+  .trap-list { display: flex; flex-direction: column; gap: 10px; }
+  .trap-card { border-radius: 10px; border: 1px solid; padding: 12px 14px; }
+  .card-header { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-text { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; flex: 1; }
+  .count-badge { font-size: 11px; background: #1a3a24; color: #4ade80; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+  .pill { font-size: 10px; border: 1px solid #1a4a2e; padding: 2px 8px; border-radius: 999px; color: #4ade80; }
+  .delete-btn { background: none; border: none; color: #444; cursor: pointer; font-size: 14px; padding: 2px 4px; line-height: 1; }
+  .card-location { font-size: 15px; font-weight: 700; color: #d1fae5; margin-bottom: 3px; line-height: 1.3; }
+  .card-notes { font-size: 12px; color: #5a8a6a; line-height: 1.4; margin-bottom: 4px; }
+  .gps-btn { background: none; border: 1px solid #1a4a2e; border-radius: 4px; color: #4ade80; font-size: 11px; cursor: pointer; padding: 3px 8px; font-family: inherit; margin-top: 4px; }
+  .mini-map-wrap { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-top: 8px; height: 140px; }
+  .mini-map-wrap iframe { border: none; display: block; width: 100%; height: 140px; filter: invert(0.88) hue-rotate(140deg); }
+  .card-meta { display: flex; gap: 10px; font-size: 11px; color: #3d6b4f; flex-wrap: wrap; margin-top: 8px; }
+  .collect-btn, .secondary-btn { margin-top: 10px; width: 100%; border: 1px solid #22c55e66; color: var(--green-dim); padding: 9px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 700; font-family: inherit; }
+  .collect-btn { background: var(--green-dark); }
+  .secondary-btn { background: #0a1f12; border-color: #1a4a2e; color: #4ade80; }
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--text-dim); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+  .form-card { background: var(--green-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .form-title { font-size: 18px; font-weight: 700; color: var(--green-dim); margin-bottom: 18px; }
+  label.field-label { display: block; font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; margin-top: 14px; }
+  input[type=text], input[type=date], textarea, input[type=number], select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 15px; padding: 10px 12px; font-family: inherit; outline: none; -webkit-appearance: none; appearance: none; }
+  textarea { height: 70px; resize: none; }
+  input[type=date] { color-scheme: dark; }
+  select { background-image: linear-gradient(45deg, transparent 50%, #4ade80 50%), linear-gradient(135deg, #4ade80 50%, transparent 50%); background-position: calc(100% - 18px) calc(1em + 2px), calc(100% - 13px) calc(1em + 2px); background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  .counter-row { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+  .counter-btn { background: #0a1f12; border: 1px solid #1a4a2e; color: var(--green-dim); width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 22px; font-family: inherit; display: flex; align-items: center; justify-content: center; }
+  .counter-val { font-size: 28px; font-weight: 700; color: var(--green-dim); min-width: 36px; text-align: center; }
+  .counter-unit { font-size: 13px; color: var(--text-dim); }
+  .gps-row { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .gps-capture-btn { width: 100%; background: #0a1f12; border: 1px solid #1a4a2e; color: #4ade80; padding: 11px; border-radius: 6px; cursor: pointer; font-size: 14px; font-family: inherit; }
+  .gps-captured { background: #0a1f12; border: 1px solid #1a4a2e; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #4ade80; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .clear-btn { background: none; border: none; color: #f87171; cursor: pointer; font-size: 13px; padding: 2px 6px; font-family: inherit; }
+  .manual-coords { display: flex; gap: 8px; }
+  .manual-coords input { flex: 1; font-size: 14px; }
+  .hint { font-size: 11px; color: #3d6b4f; margin-top: 4px; }
+  .submit-btn { width: 100%; margin-top: 20px; background: var(--green-dark); border: 1px solid #22c55e88; color: var(--green-dim); padding: 13px; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 700; font-family: inherit; }
+  .submit-btn:disabled { opacity: 0.4; cursor: default; }
+  .history-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-btns { display: flex; gap: 4px; }
+  .filter-btn { background: none; border: 1px solid var(--border); color: var(--text-dim); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-family: inherit; }
+  .filter-btn.active { background: #0d2d14; border-color: #22c55e66; color: var(--green-dim); }
+  .export-btn { background: #0a1a2d; border: 1px solid #60a5fa66; color: #93c5fd; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; font-weight: 700; }
+  .danger-btn { background:#2d0a0a; border:1px solid #ef444455; color:#fca5a5; padding: 10px 12px; border-radius: 8px; cursor:pointer; font-weight:700; width:100%; margin-top:10px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .small { font-size: 12px; color: #5a8a6a; line-height:1.4; }
+  .hr { height: 1px; background: #12301e; margin: 16px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div>
+        <div class="logo">🦟 TrapLog</div>
+        <div class="tagline">Mosquito Surveillance Tracker</div>
+        <div class="subchip" id="who-chip"></div>
+      </div>
+      <div class="date-chip" id="date-chip"></div>
+    </div>
+    <nav>
+      <button class="active" onclick="showView('dashboard')">📊 Dashboard</button>
+      <button onclick="showView('add')">＋ Set Trap</button>
+      <button onclick="showView('history')">📁 History</button>
+      <button onclick="showView('settings')">⚙️ Settings</button>
+    </nav>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<script>
+const STORE_KEY='traplog-v2',SETTINGS_KEY='traplog-settings-v2';
+let traps=[];
+let settings={district:'Delano Mosquito Abatement District',inspector:'Inspector',backupEndpoint:'',backupApiKey:'',trapTypes:['CDC Light','Gravid','BG-Sentinel','Other'],speciesList:['Cx tarsalis','Cx quinquefasciatus','Ae aegypti','Ae albopictus','Other'],pathogens:['WNV','SLEV','WEEV','ZIKV','DENV','CHIKV'],lab:{name:'District Lab',contact:''}};
+try{traps=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');}catch(_){}
+try{settings=Object.assign(settings,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'));}catch(_){}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(_){}updateWhoChip();}
+function saveTraps(){try{localStorage.setItem(STORE_KEY,JSON.stringify(traps));}catch(_){}scheduleBackup();}
+const todayStr=()=>new Date().toISOString().split('T')[0];
+function fmtDate(d){const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function notify(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className=type==='error'?'show error':'show';clearTimeout(t._timer);t._timer=setTimeout(()=>{t.className='';},3200);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function n(v){const x=parseInt(v,10);return isNaN(x)?0:x;}
+function uid(){return(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();}
+function advanceStatuses(){const t=todayStr();let changed=false;traps.forEach(trap=>{if(trap.status==='set'&&trap.setDate<t){trap.status='pending_pickup';changed=true;}});if(changed)saveTraps();}
+advanceStatuses();
+if('serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js').catch(()=>{});});}
+let currentView='dashboard',historyFilter='all',mapOpenIds=new Set(),collectForId=null;
+let form={location:'',notes:'',setDate:todayStr(),trapCount:1,lat:'',lng:'',gpsLabel:'',trapType:settings.trapTypes[0]||'CDC Light'};
+let collectForm={collectedDate:todayStr(),poolId:'',labSent:false,labSentDate:todayStr(),labStatus:'pending',pathogen:'WNV',result:'pending',ct:'',labNotes:'',speciesCounts:{}};
+document.getElementById('date-chip').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+function updateWhoChip(){const el=document.getElementById('who-chip');if(!el)return;el.textContent=`${settings.district||'District'} • ${settings.inspector||'Inspector'}`;}
+updateWhoChip();
+function showView(v){currentView=v;document.querySelectorAll('nav button').forEach((b,i)=>{b.classList.toggle('active',['dashboard','add','history','settings'][i]===v);});render();}
+function render(){const main=document.getElementById('main');if(currentView==='dashboard')main.innerHTML=renderDashboard();else if(currentView==='add')main.innerHTML=renderAdd();else if(currentView==='history')main.innerHTML=renderHistory();else if(currentView==='collect')main.innerHTML=renderCollect();else main.innerHTML=renderSettings();}
+function statusColor(s){return s==='set'?'#f59e0b':s==='pending_pickup'?'#ef4444':'#22c55e';}
+function statusLabel(s){return s==='set'?'Set — Active':s==='pending_pickup'?'Pending Pickup':'Collected';}
+function trapSummaryCounts(trap){const sc=trap?.collection?.speciesCounts||{};const total=Object.values(sc).reduce((a,b)=>a+n(b),0);if(!trap.collection)return'';const pool=trap.collection.poolId?`Pool ${trap.collection.poolId}`:'';const lab=trap.collection.labStatus&&trap.collection.labStatus!=='pending'?trap.collection.labStatus.toUpperCase():'';const res=trap.collection.result&&trap.collection.result!=='pending'?trap.collection.result.toUpperCase():'';const pieces=[pool,total?`${total} mosq.`:'',lab,res].filter(Boolean);return pieces.length?pieces.join(' • '):'';}
+function renderCard(trap){const c=statusColor(trap.status);const bg=trap.status==='pending_pickup'?'#180808':trap.status==='set'?'#181000':'#08180c';const border=trap.status==='pending_pickup'?'#ef444455':trap.status==='set'?'#f59e0b55':'#22c55e33';const mapOpen=mapOpenIds.has(trap.id);const mapHtml=(trap.lat&&trap.lng&&mapOpen)?`<div class="mini-map-wrap"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${trap.lng-0.002},${trap.lat-0.002},${trap.lng+0.002},${trap.lat+0.002}&layer=mapnik&marker=${trap.lat},${trap.lng}" loading="lazy"></iframe></div>`:'';const gpsHtml=trap.lat&&trap.lng?`<div><button class="gps-btn" onclick="toggleMap('${trap.id}')">📍 ${trap.gpsLabel||`${parseFloat(trap.lat).toFixed(5)}, ${parseFloat(trap.lng).toFixed(5)}`} ${mapOpen?'▲':'▼'}</button>${mapHtml}</div>`:'';const typePill=trap.trapType?`<span class="pill">${esc(trap.trapType)}</span>`:'';const collectBtn=trap.status==='pending_pickup'?`<button class="collect-btn" onclick="startCollect('${trap.id}')">✓ Collect + Enter Counts</button>`:(trap.status==='collected'?`<button class="secondary-btn" onclick="startCollect('${trap.id}')">✎ Edit Counts / Lab</button>`:'');const summary=trapSummaryCounts(trap);return`<div class="trap-card" style="background:${bg};border-color:${border}"><div class="card-header"><div class="status-dot" style="background:${c}"></div><span class="status-text" style="color:${c}">${statusLabel(trap.status)}</span>${typePill}<div class="count-badge">×${trap.trapCount||1}</div><button class="delete-btn" onclick="deleteTrap('${trap.id}')">✕</button></div><div class="card-location">${esc(trap.location)}</div>${trap.notes?`<div class="card-notes">${esc(trap.notes)}</div>`:''}${summary?`<div class="small" style="margin-top:4px">${esc(summary)}</div>`:''}${gpsHtml}<div class="card-meta"><span>Set: ${fmtDate(trap.setDate)}</span>${trap.collectedAt?`<span>Collected: ${new Date(trap.collectedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>`:''}${trap.collection?.poolId?`<span>Pool: ${esc(trap.collection.poolId)}</span>`:''}</div>${collectBtn}</div>`;}
+function renderDashboard(){const active=traps.filter(t=>t.status!=='collected');const pending=traps.filter(t=>t.status==='pending_pickup');const setTdy=traps.filter(t=>t.status==='set'&&t.setDate===todayStr());const collected=traps.filter(t=>t.status==='collected');const totalActive=active.reduce((s,t)=>s+(t.trapCount||1),0);const alertHtml=pending.length?`<div class="alert-banner"><div class="alert-icon">⚠️</div><div><strong>${pending.length} site${pending.length>1?'s':''} pending pickup</strong> (${pending.reduce((s,t)=>s+(t.trapCount||1),0)} traps)<div style="font-size:12px;opacity:0.8;margin-top:3px">Set yesterday or earlier — collect before deploying new ones.</div></div></div>`:'';const statsHtml=`<div class="stats-row"><div class="stat-card" style="background:#2d0a0a;border-color:#ef444444"><div class="stat-value" style="color:#ef4444">${pending.length}</div><div class="stat-label">Pending Sites</div></div><div class="stat-card" style="background:#2d1a00;border-color:#f59e0b44"><div class="stat-value" style="color:#f59e0b">${setTdy.length}</div><div class="stat-label">Today's Sites</div></div><div class="stat-card" style="background:#0a1a2d;border-color:#60a5fa44"><div class="stat-value" style="color:#60a5fa">${totalActive}</div><div class="stat-label">Active Traps</div></div><div class="stat-card" style="background:#0a2d14;border-color:#22c55e44"><div class="stat-value" style="color:#22c55e">${collected.length}</div><div class="stat-label">Collected</div></div></div>`;const backupHint=settings.backupEndpoint?`<div class="small" style="margin:-8px 0 14px;color:#3d6b4f">☁️ Cloud backup enabled.</div>`:`<div class="small" style="margin:-8px 0 14px;color:#3d6b4f">☁️ Cloud backup not set — go to Settings to enable.</div>`;if(!active.length)return alertHtml+statsHtml+backupHint+`<div class="empty-state"><div class="empty-icon">🕸️</div><h3>No active traps</h3><p>Set some traps to get started.</p><button class="secondary-btn" onclick="showView('add')">Set a Trap</button></div>`;return alertHtml+statsHtml+backupHint+`<div class="section-title">Active Trap Sites (${active.length} sites · ${totalActive} traps)</div><div class="trap-list">${active.map(renderCard).join('')}</div>`;}
+function renderAdd(){const hint=form.setDate===todayStr()?'📍 Setting today — will flag for pickup tomorrow.':form.setDate<todayStr()?'⚠️ Past date — shows as pending pickup immediately.':'📅 Future date — will activate on that day.';const gpsSection=form.lat&&form.lng?`<div class="gps-captured"><span>📍 ${esc(form.gpsLabel||form.lat+', '+form.lng)}</span><button class="clear-btn" onclick="clearGPS()">✕ Clear</button></div><div class="mini-map-wrap" style="margin-top:8px"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${form.lng-0.002},${form.lat-0.002},${form.lng+0.002},${form.lat+0.002}&layer=mapnik&marker=${form.lat},${form.lng}" loading="lazy"></iframe></div>`:`<div class="gps-row"><button class="gps-capture-btn" id="gps-btn" onclick="grabGPS()">📍 Use My Current Location</button><div class="manual-coords"><input type="text" inputmode="decimal" placeholder="Lat" value="${esc(form.lat)}" oninput="form.lat=this.value"/><input type="text" inputmode="decimal" placeholder="Lng" value="${esc(form.lng)}" oninput="form.lng=this.value"/></div><div class="hint">Or enter coordinates manually above.</div></div>`;const trapTypeOptions=(settings.trapTypes||[]).map(t=>`<option ${t===form.trapType?'selected':''}>${esc(t)}</option>`).join('');return`<div class="form-card"><div class="form-title">Log a New Trap Site</div><label class="field-label">District</label><input type="text" value="${esc(settings.district||'')}" disabled/><label class="field-label">Inspector</label><input type="text" value="${esc(settings.inspector||'')}" disabled/><label class="field-label">Location Name *</label><input type="text" placeholder="e.g. Canal bank near citrus…" value="${esc(form.location)}" oninput="form.location=this.value;toggleSubmit()"/><label class="field-label">Trap Type</label><select onchange="form.trapType=this.value">${trapTypeOptions}</select><label class="field-label">Number of Traps at this Site</label><div class="counter-row"><button class="counter-btn" onclick="changeCount(-1)">−</button><div class="counter-val" id="count-val">${form.trapCount}</div><div class="counter-unit" id="count-unit">trap${form.trapCount!==1?'s':''}</div><button class="counter-btn" onclick="changeCount(1)">+</button></div><label class="field-label">GPS Coordinates</label>${gpsSection}<label class="field-label">Notes</label><textarea placeholder="Attractant, conditions, access notes…" oninput="form.notes=this.value">${esc(form.notes)}</textarea><label class="field-label">Date Set</label><input type="date" value="${form.setDate}" oninput="form.setDate=this.value"/><div class="hint" style="margin-top:8px">${hint}</div><button class="submit-btn" id="submit-btn" onclick="addTrap()" disabled>Log Trap Site</button></div>`;}
+function renderHistory(){const all=traps;const active=traps.filter(t=>t.status!=='collected');const collected=traps.filter(t=>t.status==='collected');const shown=historyFilter==='active'?active:historyFilter==='collected'?collected:all;const total=shown.reduce((s,t)=>s+(t.trapCount||1),0);return`<div class="history-toolbar"><div class="section-title" style="margin-bottom:0">${shown.length} site${shown.length!==1?'s':''} · ${total} trap${total!==1?'s':''}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="filter-btns"><button class="filter-btn${historyFilter==='all'?' active':''}" onclick="setFilter('all')">All</button><button class="filter-btn${historyFilter==='active'?' active':''}" onclick="setFilter('active')">Active</button><button class="filter-btn${historyFilter==='collected'?' active':''}" onclick="setFilter('collected')">Collected</button></div><button class="export-btn" onclick="exportCSV()">↓ Export CSV</button><button class="export-btn" onclick="backupNow()">☁️ Backup</button></div></div>${shown.length?`<div class="trap-list">${shown.map(renderCard).join('')}</div>`:`<div class="empty-state"><div class="empty-icon">📭</div><p>No records match this filter.</p></div>`}`;}
+function renderCollect(){const trap=traps.find(t=>t.id===collectForId);if(!trap)return`<div class="form-card"><div class="form-title">Not found</div></div>`;const species=settings.speciesList||[];const speciesRows=species.map(sp=>{const val=collectForm.speciesCounts?.[sp]??'';return`<div class="grid2" style="align-items:center"><div class="small" style="color:#d1fae5">${esc(sp)}</div><input type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(val)}" oninput="setSpeciesCount('${esc(sp).replace(/'/g,"\\'")}',this.value)"/></div>`;}).join('<div style="height:8px"></div>');const pathogenOptions=(settings.pathogens||['WNV']).map(p=>`<option ${p===collectForm.pathogen?'selected':''}>${esc(p)}</option>`).join('');return`<div class="form-card"><div class="form-title">Collection + Lab Linkage</div><div class="small" style="margin-top:-10px;margin-bottom:10px;color:#3d6b4f"><strong>${esc(trap.location)}</strong> • ${esc(trap.trapType||'')} • Set ${fmtDate(trap.setDate)}</div><label class="field-label">Collected Date</label><input type="date" value="${collectForm.collectedDate}" oninput="collectForm.collectedDate=this.value"/><label class="field-label">Pool ID (optional)</label><input type="text" placeholder="e.g. DMAD-2026-0012" value="${esc(collectForm.poolId)}" oninput="collectForm.poolId=this.value"/><div class="hr"></div><div class="section-title">Species Counts</div>${speciesRows}<div class="hr"></div><div class="section-title">Lab Testing</div><label class="field-label">Pathogen</label><select onchange="collectForm.pathogen=this.value">${pathogenOptions}</select><label class="field-label">Result</label><select onchange="collectForm.result=this.value"><option value="pending" ${collectForm.result==='pending'?'selected':''}>Pending</option><option value="negative" ${collectForm.result==='negative'?'selected':''}>Negative</option><option value="positive" ${collectForm.result==='positive'?'selected':''}>Positive</option><option value="inconclusive" ${collectForm.result==='inconclusive'?'selected':''}>Inconclusive</option></select><label class="field-label">Ct / Notes (optional)</label><input type="text" placeholder="Ct value or brief note…" value="${esc(collectForm.ct)}" oninput="collectForm.ct=this.value"/><label class="field-label">Lab Notes</label><textarea placeholder="Lab accession, conditions, rerun notes…" oninput="collectForm.labNotes=this.value">${esc(collectForm.labNotes)}</textarea><button class="submit-btn" onclick="saveCollection()">Save Collection</button><button class="secondary-btn" onclick="showView('history')">Back</button></div>`;}
+function renderSettings(){const ttypes=(settings.trapTypes||[]).join('\n');const slist=(settings.speciesList||[]).join('\n');const plist=(settings.pathogens||[]).join('\n');const backupStatus=settings.backupEndpoint?`<div class="small" style="color:#bbf7d0">✅ Backup endpoint set.</div>`:`<div class="small" style="color:#fca5a5">⚠️ No backup endpoint set.</div>`;return`<div class="form-card"><div class="form-title">Settings</div><div class="small">These values are stored on-device.</div><label class="field-label">District Name</label><input type="text" value="${esc(settings.district)}" oninput="settings.district=this.value;saveSettings()"/><label class="field-label">Inspector / Collector Name</label><input type="text" value="${esc(settings.inspector)}" oninput="settings.inspector=this.value;saveSettings()"/><div class="hr"></div><div class="section-title">Cloud Backup</div>${backupStatus}<label class="field-label">Backup Endpoint URL</label><input type="text" placeholder="Paste your Google Apps Script URL…" value="${esc(settings.backupEndpoint)}" oninput="settings.backupEndpoint=this.value.trim();saveSettings()"/><label class="field-label">API Key (optional)</label><input type="text" placeholder="Only if your endpoint requires it" value="${esc(settings.backupApiKey||'')}" oninput="settings.backupApiKey=this.value;saveSettings()"/><button class="secondary-btn" onclick="backupNow()">☁️ Run Backup Now</button><div class="hr"></div><div class="section-title">Standard Lists</div><label class="field-label">Trap Types (one per line)</label><textarea oninput="settings.trapTypes=this.value.split(/\n+/).map(s=>s.trim()).filter(Boolean);saveSettings()">${esc(ttypes)}</textarea><label class="field-label">Species List (one per line)</label><textarea oninput="settings.speciesList=this.value.split(/\n+/).map(s=>s.trim()).filter(Boolean);saveSettings()">${esc(slist)}</textarea><label class="field-label">Pathogens (one per line)</label><textarea oninput="settings.pathogens=this.value.split(/\n+/).map(s=>s.trim()).filter(Boolean);saveSettings()">${esc(plist)}</textarea><div class="hr"></div><div class="section-title">Data Management</div><button class="export-btn" onclick="exportJSON()">↓ Export JSON</button><button class="danger-btn" onclick="wipeAll()">🧨 Wipe All Local Data</button><div class="small" style="margin-top:8px;color:#3d6b4f">Tip: Always enable cloud backup before wiping.</div></div>`;}
+function toggleSubmit(){const btn=document.getElementById('submit-btn');if(!btn)return;btn.disabled=!form.location.trim();}
+function changeCount(d){form.trapCount=Math.max(1,(form.trapCount||1)+d);const v=document.getElementById('count-val');const u=document.getElementById('count-unit');if(v)v.textContent=form.trapCount;if(u)u.textContent='trap'+(form.trapCount!==1?'s':'');}
+async function grabGPS(){if(!navigator.geolocation){notify('Geolocation not available.','error');return;}const btn=document.getElementById('gps-btn');if(btn){btn.textContent='📡 Getting location…';btn.disabled=true;}navigator.geolocation.getCurrentPosition(async pos=>{const lat=pos.coords.latitude.toFixed(6);const lng=pos.coords.longitude.toFixed(6);let label=`${lat}, ${lng}`;try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);const d=await r.json();if(d.display_name)label=d.display_name.split(',').slice(0,3).join(',').trim();}catch(_){}form.lat=lat;form.lng=lng;form.gpsLabel=label;notify('📍 Location captured!');render();},()=>{notify('Could not get location. Check iPhone Settings → Safari → Location.','error');render();},{enableHighAccuracy:true,timeout:12000});}
+function clearGPS(){form.lat='';form.lng='';form.gpsLabel='';render();}
+function addTrap(){if(!form.location.trim())return;const newTrap={id:uid(),district:settings.district,inspector:settings.inspector,location:form.location.trim(),notes:form.notes.trim(),setDate:form.setDate,trapCount:Math.max(1,parseInt(form.trapCount)||1),trapType:form.trapType,lat:form.lat,lng:form.lng,gpsLabel:form.gpsLabel,status:form.setDate<todayStr()?'pending_pickup':'set',createdAt:new Date().toISOString(),collectedAt:null,collection:null};traps.unshift(newTrap);saveTraps();form={location:'',notes:'',setDate:todayStr(),trapCount:1,lat:'',lng:'',gpsLabel:'',trapType:settings.trapTypes[0]||'CDC Light'};notify(`Trap site logged at "${newTrap.location}"!`);showView('dashboard');}
+function deleteTrap(id){if(!confirm('Remove this trap record?'))return;traps=traps.filter(x=>x.id!==id);saveTraps();notify('Trap removed.','error');render();}
+function toggleMap(id){mapOpenIds.has(id)?mapOpenIds.delete(id):mapOpenIds.add(id);render();}
+function setFilter(f){historyFilter=f;render();}
+function startCollect(id){const t=traps.find(x=>x.id===id);if(!t)return;collectForId=id;const existing=t.collection||{};collectForm={collectedDate:t.collectedAt?new Date(t.collectedAt).toISOString().split('T')[0]:todayStr(),poolId:existing.poolId||'',labSent:!!existing.labSentDate,labSentDate:existing.labSentDate?new Date(existing.labSentDate).toISOString().split('T')[0]:todayStr(),labStatus:existing.labStatus||'pending',pathogen:existing.pathogen||(settings.pathogens?.[0]||'WNV'),result:existing.result||'pending',ct:existing.ct||'',labNotes:existing.labNotes||'',speciesCounts:Object.assign({},existing.speciesCounts||{})};currentView='collect';document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));render();}
+function setSpeciesCount(species,val){if(!collectForm.speciesCounts)collectForm.speciesCounts={};const v=n(val);if(val===''||v===0)delete collectForm.speciesCounts[species];else collectForm.speciesCounts[species]=v;}
+function saveCollection(){const t=traps.find(x=>x.id===collectForId);if(!t)return;t.status='collected';t.collectedAt=new Date(collectForm.collectedDate+'T12:00:00').toISOString();const totalMosq=Object.values(collectForm.speciesCounts||{}).reduce((a,b)=>a+n(b),0);t.collection={poolId:collectForm.poolId.trim(),speciesCounts:collectForm.speciesCounts||{},totalMosquitoes:totalMosq,pathogen:collectForm.pathogen,result:collectForm.result,ct:collectForm.ct.trim(),labNotes:collectForm.labNotes.trim(),labStatus:(collectForm.result&&collectForm.result!=='pending')?'result':(collectForm.poolId.trim()?'sent':'pending'),updatedAt:new Date().toISOString(),labSentDate:collectForm.poolId.trim()?new Date(collectForm.labSentDate+'T12:00:00').toISOString():null};saveTraps();notify('✓ Collection saved.');showView('history');}
+function exportCSV(){const shown=historyFilter==='active'?traps.filter(t=>t.status!=='collected'):historyFilter==='collected'?traps.filter(t=>t.status==='collected'):traps;const headers=['ID','District','Inspector','Location','Trap Type','GPS Lat','GPS Lng','GPS Label','Trap Count','Notes','Status','Date Set','Date Collected','Pool ID','Total Mosquitoes','Species Counts (JSON)','Pathogen','Result','Ct','Lab Notes'];const rows=shown.map(t=>{const col=t.collection||{};return[t.id,`"${(t.district||'').replace(/"/g,'""')}"`,`"${(t.inspector||'').replace(/"/g,'""')}"`,`"${(t.location||'').replace(/"/g,'""')}"`,`"${(t.trapType||'').replace(/"/g,'""')}"`,t.lat||'',t.lng||'',`"${(t.gpsLabel||'').replace(/"/g,'""')}"`,t.trapCount||1,`"${(t.notes||'').replace(/"/g,'""')}"`,t.status,t.setDate,t.collectedAt?new Date(t.collectedAt).toLocaleDateString():'',`"${(col.poolId||'').replace(/"/g,'""')}"`,col.totalMosquitoes||'',`"${JSON.stringify(col.speciesCounts||{}).replace(/"/g,'""')}"`,col.pathogen||'',col.result||'',`"${(col.ct||'').replace(/"/g,'""')}"`,`"${(col.labNotes||'').replace(/"/g,'""')}"`];});const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');downloadFile(csv,`traplog_${todayStr()}.csv`,'text/csv');notify('CSV exported!');}
+function exportJSON(){downloadFile(JSON.stringify(buildBackupPayload(),null,2),`traplog_${todayStr()}.json`,'application/json');notify('JSON exported!');}
+function downloadFile(content,filename,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
+function wipeAll(){if(!confirm('This will delete ALL local TrapLog data on this device. Continue?'))return;localStorage.removeItem(STORE_KEY);traps=[];saveTraps();notify('Local data wiped.','error');showView('dashboard');}
+let backupTimer=null;
+function scheduleBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(()=>{if(settings.backupEndpoint&&navigator.onLine)backupNow(true);},1200);}
+function buildBackupPayload(){return{app:'TrapLog',version:'2.0',district:settings.district,inspector:settings.inspector,exportedAt:new Date().toISOString(),device:navigator.userAgent,traps:traps};}
+async function backupNow(silent=false){if(!settings.backupEndpoint){if(!silent)notify('Set a backup endpoint in Settings.','error');return;}if(!navigator.onLine){if(!silent)notify('No internet connection — backup skipped.','error');return;}const payload=buildBackupPayload();try{const res=await fetch(settings.backupEndpoint,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},settings.backupApiKey?{'X-API-Key':settings.backupApiKey}:{}),body:JSON.stringify(payload)});if(!res.ok)throw new Error('Bad response');if(!silent)notify('☁️ Backup complete!');}catch(e){if(!silent)notify('Backup failed. Check endpoint / permissions.','error');}}
+render();toggleSubmit();
+</script>
+</body>
+</html>
